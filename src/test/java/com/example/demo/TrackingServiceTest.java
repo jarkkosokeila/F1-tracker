@@ -11,9 +11,19 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import org.springframework.http.MediaType;
+import org.springframework.beans.factory.annotation.Autowired;
 import java.time.Instant;
 
 class TrackingServiceTest {
+
+    @Test
+    void publicConstructorIsAutowiredSoSpringCanChooseBetweenConstructors() throws Exception {
+        // TrackingService has two constructors (the String one for Spring, the
+        // RestClient one for tests). Spring needs @Autowired on the intended one;
+        // without it, context startup fails with "No default constructor found".
+        assertTrue(TrackingService.class.getConstructor(String.class)
+                .isAnnotationPresent(Autowired.class));
+    }
 
     @Test
     void findRaceSessionRequestsByMeetingKeyAndReturnsSession() {

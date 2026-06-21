@@ -1,5 +1,6 @@
 package com.example.demo;
 
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
@@ -25,6 +26,9 @@ public class TrackingService {
 
     private final RestClient restClient;
 
+    // @Autowired marks this as the constructor Spring uses; without it Spring
+    // cannot choose between this and the package-private test constructor below.
+    @Autowired
     public TrackingService(@Value("${f1-api-url}") String apiBaseUrl) {
         this(RestClient.builder()
                 .baseUrl(apiBaseUrl)
