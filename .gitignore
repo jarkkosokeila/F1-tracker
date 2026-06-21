@@ -40,3 +40,10 @@ out
 pnpmfile.js
 .npmrc
 src/main/frontend/generated
+package.json
+package-lock.json
+tsconfig.json
+types.d.ts
+vite.config.ts
+vite.generated.ts
+src/main/bundles/
