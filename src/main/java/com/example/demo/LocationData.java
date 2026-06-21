@@ -36,18 +36,21 @@ public final class LocationData {
     }
 
     /**
-     * Serializes samples to {@code {"points":[{"x":..,"y":..,"t":ms}]}} where
-     * {@code t} is milliseconds since {@code sessionStart} (race-time clock).
+     * Serializes samples to {@code {"until":<ms>,"points":[{"x":..,"y":..,"t":ms}]}}
+     * where {@code t} and {@code until} are milliseconds since {@code sessionStart}
+     * (race-time clock); {@code until} is the end of this batch's window so the
+     * client can pace the next request even when there are no points.
      */
     public static String toBatchJson(List<LocationSample> samples,
-                                     OffsetDateTime sessionStart) {
-        StringJoiner points = new StringJoiner(",", "{\"points\":[", "]}");
+                                     OffsetDateTime sessionStart, Instant windowEnd) {
+        long until = Duration.between(sessionStart.toInstant(), windowEnd).toMillis();
+        StringJoiner points = new StringJoiner(",", "[", "]");
         for (LocationSample s : samples) {
             long t = Duration.between(sessionStart.toInstant(), s.date().toInstant())
                     .toMillis();
             points.add("{\"x\":" + s.x() + ",\"y\":" + s.y() + ",\"t\":" + t + "}");
         }
-        return points.toString();
+        return "{\"until\":" + until + ",\"points\":" + points + "}";
     }
 
     /** Next window starting at {@code cursor}, clamped to {@code end}. */

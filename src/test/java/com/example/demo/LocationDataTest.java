@@ -37,18 +37,28 @@ class LocationDataTest {
     }
 
     @Test
-    void toBatchJsonUsesMillisSinceSessionStart() {
+    void toBatchJsonUsesMillisSinceSessionStartAndIncludesWindowEnd() {
         OffsetDateTime start = OffsetDateTime.parse("2026-06-14T13:00:00+00:00");
+        Instant windowEnd = Instant.parse("2026-06-14T13:01:00Z");
         List<LocationSample> samples = List.of(
                 sample(1.5, 2.5, "2026-06-14T13:00:00+00:00"),
                 sample(3.0, 4.0, "2026-06-14T13:00:00.250+00:00"));
 
-        String json = LocationData.toBatchJson(samples, start);
+        String json = LocationData.toBatchJson(samples, start, windowEnd);
 
         assertEquals(
-                "{\"points\":[{\"x\":1.5,\"y\":2.5,\"t\":0},"
+                "{\"until\":60000,\"points\":[{\"x\":1.5,\"y\":2.5,\"t\":0},"
                         + "{\"x\":3.0,\"y\":4.0,\"t\":250}]}",
                 json);
+    }
+
+    @Test
+    void toBatchJsonWithNoSamplesStillReportsWindowEnd() {
+        OffsetDateTime start = OffsetDateTime.parse("2026-06-14T13:00:00+00:00");
+        Instant windowEnd = Instant.parse("2026-06-14T13:01:00Z");
+
+        assertEquals("{\"until\":60000,\"points\":[]}",
+                LocationData.toBatchJson(List.of(), start, windowEnd));
     }
 
     @Test

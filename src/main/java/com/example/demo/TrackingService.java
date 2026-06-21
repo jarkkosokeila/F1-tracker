@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.client.SimpleClientHttpRequestFactory;
 import org.springframework.stereotype.Service;
 import org.springframework.web.client.RestClient;
 
@@ -25,7 +26,17 @@ public class TrackingService {
     private final RestClient restClient;
 
     public TrackingService(@Value("${f1-api-url}") String apiBaseUrl) {
-        this(RestClient.create(apiBaseUrl));
+        this(RestClient.builder()
+                .baseUrl(apiBaseUrl)
+                .requestFactory(timeoutRequestFactory())
+                .build());
+    }
+
+    private static SimpleClientHttpRequestFactory timeoutRequestFactory() {
+        SimpleClientHttpRequestFactory factory = new SimpleClientHttpRequestFactory();
+        factory.setConnectTimeout(java.time.Duration.ofSeconds(5));
+        factory.setReadTimeout(java.time.Duration.ofSeconds(10));
+        return factory;
     }
 
     TrackingService(RestClient restClient) {

@@ -21,6 +21,7 @@ class TrackMap extends HTMLElement {
   private rafId = 0;
   private requestThreshold = Infinity; // race-time ms at which to ask for next batch
   private pendingRequest = false;
+  private lastRaceTime = 0;            // most recent race-time seen in tick
 
   // --- server -> client API ---------------------------------------------
 
@@ -63,14 +64,17 @@ class TrackMap extends HTMLElement {
   }
 
   pushBatch(batchJson: string) {
-    const batch = JSON.parse(batchJson) as { points: Point[] };
-    if (!batch.points.length) return;
-    this.points.push(...batch.points);
-    this.points.sort((a, b) => a.t - b.t);
-    // Ask again when playback reaches the midpoint of this newly added batch.
-    const first = batch.points[0].t;
-    const last = batch.points[batch.points.length - 1].t;
-    this.requestThreshold = first + (last - first) / 2;
+    const batch = JSON.parse(batchJson) as { until: number; points: Point[] };
+    if (batch.points.length) {
+      this.points.push(...batch.points);
+      this.points.sort((a, b) => a.t - b.t);
+    }
+    // Pace the next request off the window's end (sent by the server), not the
+    // sample density: request ~half a window early. Clamp strictly into the
+    // future so an empty or single-sample window can neither stall the handshake
+    // nor hot-loop re-requesting.
+    const HALF_WINDOW_MS = 30000;
+    this.requestThreshold = Math.max(batch.until - HALF_WINDOW_MS, this.lastRaceTime + 1000);
     this.pendingRequest = false;
   }
 
@@ -102,6 +106,7 @@ class TrackMap extends HTMLElement {
 
   private tick = () => {
     const raceTime = this.raceStartT + (performance.now() - this.wallStart) * this.speed;
+    this.lastRaceTime = raceTime;
 
     if (!this.pendingRequest && raceTime >= this.requestThreshold) {
       this.pendingRequest = true;

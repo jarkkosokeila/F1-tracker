@@ -184,7 +184,7 @@ public class MainView extends VerticalLayout {
         List<LocationSample> samples = trackingService.fetchLocations(
                 session.sessionKey(), DRIVER_NUMBER, w.from(), w.to());
         cursor = w.to();
-        trackMap.pushBatch(LocationData.toBatchJson(samples, session.dateStart()));
+        trackMap.pushBatch(LocationData.toBatchJson(samples, session.dateStart(), w.to()));
     }
 
     private void stopPlayback() {
