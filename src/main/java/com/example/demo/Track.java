@@ -1,6 +1,7 @@
 package com.example.demo;
 
 import java.util.Arrays;
+import java.util.Map;
 import java.util.Optional;
 
 /**
@@ -66,5 +67,21 @@ public enum Track {
         return Arrays.stream(values())
                 .filter(track -> track.circuitKey == circuitKey)
                 .findFirst();
+    }
+
+    /** How to orient location data onto this circuit's SVG before bbox-fit. */
+    public record Calibration(int rotationQuarterTurns, boolean flipX, boolean flipY) {
+        public static final Calibration IDENTITY = new Calibration(0, false, false);
+    }
+
+    /** Starting calibration for Barcelona; fine-tuned during manual verification. */
+    static final Calibration CALIBRATION_BARCELONA = new Calibration(0, false, true);
+
+    private static final Map<Track, Calibration> CALIBRATIONS = Map.of(
+            BARCELONA, CALIBRATION_BARCELONA);
+
+    /** Per-circuit orientation calibration; {@link Calibration#IDENTITY} if none. */
+    public Calibration getCalibration() {
+        return CALIBRATIONS.getOrDefault(this, Calibration.IDENTITY);
     }
 }

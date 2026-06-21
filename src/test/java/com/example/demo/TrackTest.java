@@ -6,6 +6,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.nio.file.Paths;
 
+import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
 
 class TrackTest {
@@ -20,5 +21,16 @@ class TrackTest {
             assertTrue(Files.exists(svg),
                     () -> "Missing SVG for " + track + ": " + svg);
         }
+    }
+
+    @Test
+    void barcelonaHasNonIdentityCalibration() {
+        assertEquals(Track.BARCELONA.getCalibration(),
+                Track.CALIBRATION_BARCELONA);
+    }
+
+    @Test
+    void uncalibratedTrackUsesIdentity() {
+        assertEquals(Track.Calibration.IDENTITY, Track.MONZA.getCalibration());
     }
 }
