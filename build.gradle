@@ -37,3 +37,7 @@ dependencyManagement {
 		mavenBom "com.vaadin:vaadin-bom:$vaadinVersion"
 	}
 }
+
+test {
+	useJUnitPlatform()
+}
