@@ -11,6 +11,7 @@ import static org.junit.jupiter.api.Assertions.assertTrue;
 import static org.springframework.test.web.client.match.MockRestRequestMatchers.requestTo;
 import static org.springframework.test.web.client.response.MockRestResponseCreators.withSuccess;
 import org.springframework.http.MediaType;
+import java.time.Instant;
 
 class TrackingServiceTest {
 
@@ -47,6 +48,35 @@ class TrackingServiceTest {
         TrackingService service = new TrackingService(builder.build());
 
         assertTrue(service.findRaceSession(1280).isEmpty());
+        server.verify();
+    }
+
+    @Test
+    void fetchLocationsBuildsEncodedDateWindowAndSortsByDate() {
+        RestClient.Builder builder = RestClient.builder().baseUrl("https://api.test/v1/");
+        MockRestServiceServer server = MockRestServiceServer.bindTo(builder).build();
+        server.expect(requestTo("https://api.test/v1/location?session_key=11307"
+                        + "&driver_number=1"
+                        + "&date%3E2026-06-14T13:00:00"
+                        + "&date%3C2026-06-14T13:01:00"))
+                .andRespond(withSuccess("""
+                        [{"x":2.0,"y":2.0,"z":0.0,"date":"2026-06-14T13:00:00.500+00:00",
+                          "driver_number":1,"session_key":11307},
+                         {"x":1.0,"y":1.0,"z":0.0,"date":"2026-06-14T13:00:00.100+00:00",
+                          "driver_number":1,"session_key":11307}]
+                        """, MediaType.APPLICATION_JSON));
+
+        TrackingService service = new TrackingService(builder.build());
+
+        java.util.List<LocationSample> samples = service.fetchLocations(
+                11307L, 1,
+                java.time.Instant.parse("2026-06-14T13:00:00Z"),
+                java.time.Instant.parse("2026-06-14T13:01:00Z"));
+
+        assertEquals(2, samples.size());
+        // sorted ascending by date: the 0.100 sample comes first
+        assertEquals(1.0, samples.get(0).x());
+        assertEquals(2.0, samples.get(1).x());
         server.verify();
     }
 }
